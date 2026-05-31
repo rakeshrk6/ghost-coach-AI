@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ghostcoach-postgres
+    environment:
+      POSTGRES_DB: ghostcoach
+      POSTGRES_USER: ghostcoach
+      POSTGRES_PASSWORD: ghostcoach
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ghostcoach"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ghostcoach-backend
+    ports:
+      - "8080:8080"
+    env_file:
+      - ./backend/.env
+    environment:
+      # Override localhost URL from .env to use the Docker service name
+      - DB_URL=jdbc:postgresql://postgres:5432/ghostcoach
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # Baked into the Next.js build — must be reachable from the browser
+        - NEXT_PUBLIC_API_URL=http://localhost:8080
+    container_name: ghostcoach-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:

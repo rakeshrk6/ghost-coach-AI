@@ -1,0 +1,7 @@
+target/
+*.class
+.env
+*.jar
+uploads/
+test-uploads/
+.mvn/wrapper/maven-wrapper.jar
